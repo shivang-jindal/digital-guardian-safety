@@ -1,0 +1,89 @@
+{
+  "name": "digital-guardian-safety",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Digital Guardian Safety - local-first safety workbench for verification and privacy decisions",
+  "author": "Nex Product Company",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit --pretty false",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "oxlint src tests electron --deny-warnings",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "generate:icons": "node scripts/generate-icons.mjs",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run scan:secrets",
+    "start:desktop": "npm run build && electron .",
+    "pack:desktop": "npm run build && electron-builder --win --x64",
+    "pack:dir": "npm run build && electron-builder --dir",
+    "pack:zip": "npm run build && electron-builder --win zip --x64"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "electron": "^33.0.0",
+    "electron-builder": "^26.18.0",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.98.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0"
+  },
+  "build": {
+    "appId": "com.digital.guardian",
+    "productName": "Digital Guardian Safety",
+    "copyright": "Copyright © 2026 Nex Product Company",
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build-resources"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build-resources/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Digital Guardian Safety",
+      "uninstallDisplayName": "Digital Guardian Safety",
+      "license": "build-resources/license.txt"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "shivang-jindal",
+      "repo": "digital-guardian-safety"
+    }
+  }
+}

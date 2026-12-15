@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "settings": {
+    "react": {
+      "version": "19"
+    }
+  },
+  "rules": {
+    "react/jsx-no-useless-fragment": "warn",
+    "typescript/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "no-console": ["warn", { "allow": ["warn", "error", "info"] }],
+    "no-debugger": "error",
+    "no-duplicate-case": "error",
+    "no-empty": ["error", { "allowEmptyCatch": true }],
+    "no-fallthrough": "error",
+    "no-unreachable": "error",
+    "no-unused-labels": "error",
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "prefer-const": "error",
+    "no-var": "error",
+    "object-shorthand": "error",
+    "prefer-arrow-callback": "error",
+    "prefer-template": "error"
+  },
+  "overrides": [
+    {
+      "files": ["electron/**/*.cjs", "vite.config.ts", "scripts/*.mjs"],
+      "rules": {
+        "no-console": "off",
+        "typescript/no-require-imports": "off"
+      }
+    },
+    {
+      "files": ["tests/**/*.test.ts", "tests/**/*.test.tsx", "tests/**/*.test.mjs"],
+      "rules": {
+        "no-console": "off",
+        "typescript/no-explicit-any": "off",
+        "prefer-const": "off",
+        "object-shorthand": "off"
+      }
+    }
+  ]
+}
