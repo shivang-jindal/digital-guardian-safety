@@ -101,6 +101,17 @@ function ApprovalBadge({ request, state }: { request: ApprovalRequest; state: Ap
   return <Badge tone="warn">{request.approvals.length}/{needed} approvals</Badge>
 }
 
+function Toast({ notice, onDismiss }: { notice: Notice; onDismiss: () => void }) {
+  return (
+    <div className={`toast toast-${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>
+      {notice.text}
+      <button className="toast-close" onClick={onDismiss} type="button" aria-label="Dismiss">
+        ×
+      </button>
+    </div>
+  )
+}
+
 function ConfidenceBar({ value }: { value: number }) {
   const percent = Math.round(Math.max(0, Math.min(1, value)) * 100)
   return (
@@ -143,11 +154,7 @@ export function App() {
     return (
       <div className="app-shell">
         <Onboarding onDone={(text) => notify('info', text)} />
-        {notice && (
-          <div className={`toast toast-${notice.kind}`} role="status">
-            {notice.text}
-          </div>
-        )}
+        {notice && <Toast notice={notice} onDismiss={() => setNotice(null)} />}
       </div>
     )
   }
@@ -191,6 +198,7 @@ export function App() {
           <button
             key={item.id}
             className={tab === item.id ? 'tab active' : 'tab'}
+            aria-current={tab === item.id ? 'page' : undefined}
             onClick={() => setTab(item.id)}
             type="button"
           >
@@ -218,14 +226,7 @@ export function App() {
         {tab === 'settings' && <SettingsView state={state} actorId={actorId} notify={notify} />}
       </main>
 
-      {notice && (
-        <div className={`toast toast-${notice.kind}`} role="status">
-          {notice.text}
-          <button className="toast-close" onClick={() => setNotice(null)} type="button" aria-label="Dismiss">
-            ×
-          </button>
-        </div>
-      )}
+      {notice && <Toast notice={notice} onDismiss={() => setNotice(null)} />}
     </div>
   )
 }
@@ -473,6 +474,7 @@ function VerifyView({
               key={item}
               type="button"
               className={kind === item ? 'segment active' : 'segment'}
+              aria-pressed={kind === item}
               onClick={() => setKind(item)}
             >
               {item}
@@ -604,13 +606,18 @@ function ResultView({
   onBack: () => void
   onDeleted: () => void
 }) {
+  const [busy, setBusy] = useState<ExportFormat | null>(null)
+
   const exportNow = async (format: ExportFormat) => {
+    setBusy(format)
     try {
       const outcome = service.requestReportExport(record.id, format, actorId)
       if (outcome.artifact) notify('info', await saveArtifact(outcome.artifact))
       else notify('info', outcome.detail)
     } catch (error) {
       notify('error', message(error))
+    } finally {
+      setBusy(null)
     }
   }
 
@@ -644,13 +651,13 @@ function ResultView({
           <code>{record.inputPreview || '(empty)'}</code>
         </div>
         <div className="row gap wrap">
-          <button className="primary" type="button" onClick={() => void exportNow('json')}>
-            Export JSON report
+          <button className="primary" type="button" disabled={busy !== null} onClick={() => void exportNow('json')}>
+            {busy === 'json' ? 'Preparing JSON report…' : 'Export JSON report'}
           </button>
-          <button type="button" onClick={() => void exportNow('markdown')}>
-            Export Markdown report
+          <button type="button" disabled={busy !== null} onClick={() => void exportNow('markdown')}>
+            {busy === 'markdown' ? 'Preparing Markdown report…' : 'Export Markdown report'}
           </button>
-          <button className="danger" type="button" onClick={deleteNow}>
+          <button className="danger" type="button" disabled={busy !== null} onClick={deleteNow}>
             Delete this record
           </button>
         </div>
@@ -711,18 +718,26 @@ function ResultView({
 
       <div className="two-col">
         <Card title="Recommendations">
-          <ul className="limits">
-            {record.recommendations.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          {record.recommendations.length === 0 ? (
+            <p className="muted">No recommendations were recorded.</p>
+          ) : (
+            <ul className="limits">
+              {record.recommendations.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
         </Card>
         <Card title="Limitations">
-          <ul className="limits">
-            {record.limitations.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          {record.limitations.length === 0 ? (
+            <p className="muted">No limitations were recorded.</p>
+          ) : (
+            <ul className="limits">
+              {record.limitations.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
         </Card>
       </div>
 
@@ -1154,11 +1169,14 @@ function SettingsView({ state, actorId, notify }: { state: AppData; actorId: str
   const [plan, setPlan] = useState<RestorePlan | null>(null)
   const [newMember, setNewMember] = useState('')
   const [newRole, setNewRole] = useState<Role>('admin')
+  const [exporting, setExporting] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
   const actor = state.actors.find((candidate) => candidate.id === actorId)
   const isAdmin = actor?.role === 'admin'
   const summary = service.securitySummary()
 
   const exportBackup = async () => {
+    setExporting(true)
     try {
       const artifact: Artifact = {
         filename: `digital-guardian-backup-${new Date().toISOString().slice(0, 10)}.json`,
@@ -1168,6 +1186,8 @@ function SettingsView({ state, actorId, notify }: { state: AppData; actorId: str
       notify('info', await saveArtifact(artifact))
     } catch (error) {
       notify('error', message(error))
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -1322,8 +1342,8 @@ function SettingsView({ state, actorId, notify }: { state: AppData; actorId: str
       </Card>
 
       <Card title="Backup" subtitle="A checksummed document containing every data domain.">
-        <button className="primary" type="button" onClick={() => void exportBackup()}>
-          Download backup JSON
+        <button className="primary" type="button" disabled={exporting} onClick={() => void exportBackup()}>
+          {exporting ? 'Preparing backup…' : 'Download backup JSON'}
         </button>
       </Card>
 
@@ -1389,18 +1409,33 @@ function SettingsView({ state, actorId, notify }: { state: AppData; actorId: str
       </Card>
 
       <Card title="Danger zone" subtitle="Deleting local data cannot be undone unless you exported a backup.">
-        <button
-          className="danger"
-          type="button"
-          onClick={() => {
-            if (window.confirm('Delete all local Digital Guardian data from this device?')) {
-              service.clearAll()
-              notify('info', 'Local data cleared')
-            }
-          }}
-        >
-          Clear all local data
-        </button>
+        {confirmClear ? (
+          <div className="stack">
+            <p className="muted">
+              This removes every local record on this device. Export a backup first if you may need the data.
+            </p>
+            <div className="row gap wrap">
+              <button
+                className="danger"
+                type="button"
+                onClick={() => {
+                  service.clearAll()
+                  setConfirmClear(false)
+                  notify('info', 'Local data cleared')
+                }}
+              >
+                Yes, delete all local data
+              </button>
+              <button type="button" onClick={() => setConfirmClear(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="danger" type="button" onClick={() => setConfirmClear(true)}>
+            Clear all local data
+          </button>
+        )}
       </Card>
 
       <Card title="What this build does not do">
