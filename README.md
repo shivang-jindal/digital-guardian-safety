@@ -123,3 +123,20 @@ scripts/        secret scan and deterministic icon generation
   security review are separate release gates.
 
 See `07-documentation/SOFTWARE_PRODUCT_2.md` for the product and commercial hypotheses.
+
+## Firebase
+
+- **Desktop publish target:** GitHub releases `shivang-jindal/digital-guardian-safety` (electron-builder `publish` config).
+- **Firebase project:** `nexhub-github` (all Nex sites share this project).
+- **Hosting site:** https://digitalguardian-nexhigh.web.app
+- **Web app:** `Digital Guardian Web` (`1:558198861790:web:14a32a2207482437c1b74f`).
+- **Web config (public by design - the apiKey is not a secret):**
+  ```js
+  { apiKey: "AIzaSyARiystwHlevMcBQQRtmhn6ABlLz72Dzos", authDomain: "nexhub-github.firebaseapp.com",
+    projectId: "nexhub-github", storageBucket: "nexhub-github.firebasestorage.app",
+    messagingSenderId: "558198861790", appId: "1:558198861790:web:14a32a2207482437c1b74f" }
+  ```
+
+- **Deploy:** `npm run build`, then `firebase deploy --only hosting:digitalguardian-nexhigh --project nexhub-github` (requires a hosting block with this site and `"public": "dist"`).
+- **Authorized domains:** Firebase console -> Authentication -> Settings -> Authorized domains -> add `digitalguardian-nexhigh.web.app`.
+- **Project quota:** new Firebase projects cannot be created (the org is at its 9-project limit), so sites live inside existing projects.
